@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PID 자기 균형 로봇 시뮬레이션 게임</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --panel:#ffffff;
+      --ink:#1b2430;
+      --muted:#64748b;
+      --blue:#2563eb;
+      --green:#16a34a;
+      --orange:#f59e0b;
+      --red:#dc2626;
+      --line:#dbe4f0;
+      --dark:#0f172a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:linear-gradient(180deg,#eef5ff,#f8fafc);
+      color:var(--ink);
+    }
+    header{
+      padding:18px 18px 10px;
+      text-align:center;
+    }
+    header h1{
+      margin:0;
+      font-size:clamp(24px,4vw,42px);
+      letter-spacing:-0.04em;
+      color:#0f2a55;
+    }
+    header p{
+      margin:8px 0 0;
+      color:var(--muted);
+      font-size:15px;
+    }
+    .wrap{
+      width:min(1220px,96vw);
+      margin:0 auto 24px;
+      display:grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap:14px;
+    }
+    .card{
+      background:rgba(255,255,255,.92);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:0 12px 30px rgba(15,23,42,.08);
+      overflow:hidden;
+    }
+    .simCard{position:relative}
+    canvas{
+      width:100%;
+      height:auto;
+      display:block;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(37,99,235,.12), transparent 34%),
+        linear-gradient(180deg,#f8fbff 0%,#eef4fc 100%);
+    }
+    .toolbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      padding:12px;
+      border-top:1px solid var(--line);
+      background:#fff;
+      justify-content:center;
+    }
+    button, select{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:12px;
+      padding:10px 13px;
+      font-weight:700;
+      color:#1e293b;
+      cursor:pointer;
+    }
+    button:hover{background:#f1f5f9}
+    button.primary{
+      background:var(--blue);
+      border-color:var(--blue);
+      color:#fff;
+    }
+    button.danger{
+      background:#fee2e2;
+      border-color:#fecaca;
+      color:#991b1b;
+    }
+    button.good{
+      background:#dcfce7;
+      border-color:#bbf7d0;
+      color:#166534;
+    }
+    .side{
+      display:grid;
+      gap:14px;
+    }
+    .section{
+      padding:14px;
+    }
+    .section h2{
+      margin:0 0 10px;
+      font-size:19px;
+      letter-spacing:-0.03em;
+      color:#0f2a55;
+    }
+    .stats{
+      display:grid;
+      grid-template-columns: repeat(2,1fr);
+      gap:8px;
+    }
+    .stat{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px;
+      background:#f8fafc;
+    }
+    .stat .label{font-size:12px;color:var(--muted);font-weight:700}
+    .stat .value{font-size:22px;font-weight:900;margin-top:4px}
+    .value.goodText{color:var(--green)}
+    .value.warnText{color:var(--orange)}
+    .value.badText{color:var(--red)}
+    .sliderRow{
+      display:grid;
+      grid-template-columns: 46px 1fr 58px;
+      align-items:center;
+      gap:8px;
+      margin:10px 0;
+    }
+    .sliderRow label{
+      font-weight:900;
+      color:#0f2a55;
+    }
+    input[type=range]{width:100%}
+    .badge{
+      display:inline-block;
+      padding:4px 9px;
+      border-radius:999px;
+      background:#eef2ff;
+      color:#1d4ed8;
+      font-weight:900;
+      font-size:12px;
+      margin-bottom:8px;
+    }
+    .missionBox{
+      border:1px solid #bfdbfe;
+      background:#eff6ff;
+      border-radius:14px;
+      padding:12px;
+      line-height:1.55;
+    }
+    .missionTitle{
+      font-weight:900;
+      color:#1e40af;
+      margin-bottom:4px;
+    }
+    .progressOuter{
+      width:100%;
+      height:14px;
+      border-radius:999px;
+      background:#e2e8f0;
+      overflow:hidden;
+      margin-top:10px;
+    }
+    .progressInner{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,#22c55e,#2563eb);
+      transition:width .15s linear;
+    }
+    .hint{
+      font-size:13px;
+      color:#475569;
+      line-height:1.55;
+      margin-top:8px;
+    }
+    .concept{
+      display:grid;
+      gap:8px;
+    }
+    .concept div{
+      border-left:4px solid #93c5fd;
+      background:#f8fafc;
+      padding:8px 10px;
+      border-radius:10px;
+      line-height:1.5;
+      font-size:14px;
+    }
+    .concept strong{color:#0f2a55}
+    .pillRow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:8px;
+    }
+    .pill{
+      padding:7px 10px;
+      border-radius:999px;
+      background:#f1f5f9;
+      border:1px solid var(--line);
+      font-weight:800;
+      font-size:13px;
+    }
+    .footerNote{
+      text-align:center;
+      color:#64748b;
+      font-size:13px;
+      padding:0 12px 18px;
+    }
+    .overlay{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+    }
+    .overlayMsg{
+      background:rgba(15,23,42,.86);
+      color:#fff;
+      padding:18px 22px;
+      border-radius:18px;
+      font-size:22px;
+      font-weight:900;
+      text-align:center;
+      max-width:80%;
+      transform:translateY(-20px);
+      opacity:0;
+      transition:.25s;
+    }
+    .overlayMsg.show{opacity:1}
+    @media (max-width: 920px){
+      .wrap{grid-template-columns:1fr}
+      .stats{grid-template-columns:repeat(4,1fr)}
+    }
+    @media (max-width: 620px){
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .sliderRow{grid-template-columns:42px 1fr 52px}
+      button, select{padding:9px 10px;font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PID 자기 균형 로봇 시뮬레이션 게임</h1>
+    <p>목표 각도 0°를 유지하도록 P·I·D 값을 조절해 로봇을 세워 보세요.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="card simCard">
+      <canvas id="canvas" width="900" height="620" aria-label="자기 균형 로봇 시뮬레이션"></canvas>
+      <div class="overlay"><div id="overlayMsg" class="overlayMsg"></div></div>
+      <div class="toolbar">
+        <button class="primary" id="startBtn">시작 / 일시정지</button>
+        <button id="resetBtn">초기화</button>
+        <button class="danger" id="pushBtn">외란 주기</button>
+        <button class="good" id="autoBtn">추천 PID 적용</button>
+        <select id="missionSelect" title="미션 선택">
+          <option value="0">미션 1: 10초 버티기</option>
+          <option value="1">미션 2: 약한 외란 버티기</option>
+          <option value="2">미션 3: 강한 외란 버티기</option>
+          <option value="3">자유 연습 모드</option>
+        </select>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card section">
+        <h2>현재 상태</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">기울기</div>
+            <div id="angleVal" class="value">0.0°</div>
+          </div>
+          <div class="stat">
+            <div class="label">각속도</div>
+            <div id="speedVal" class="value">0.0</div>
+          </div>
+          <div class="stat">
+            <div class="label">모터 힘</div>
+            <div id="motorVal" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">생존 시간</div>
+            <div id="timeVal" class="value">0.0s</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card section">
+        <h2>PID 조절판</h2>
+        <span class="badge">P = 현재 / I = 과거 / D = 변화 속도</span>
+
+        <div class="sliderRow">
+          <label for="pGain">P</label>
+          <input id="pGain" type="range" min="0" max="90" step="1" value="38" />
+          <span id="pText">38</span>
+        </div>
+        <div class="sliderRow">
+          <label for="iGain">I</label>
+          <input id="iGain" type="range" min="0" max="35" step="1" value="2" />
+          <span id="iText">2</span>
+        </div>
+        <div class="sliderRow">
+          <label for="dGain">D</label>
+          <input id="dGain" type="range" min="0" max="28" step="1" value="10" />
+          <span id="dText">10</span>
+        </div>
+
+        <div class="hint">
+          <b>조작 팁:</b> P를 올리면 빨리 일어나지만 흔들림이 커질 수 있습니다.
+          I는 작은 오차를 줄이지만 너무 크면 진동이 생깁니다.
+          D는 브레이크처럼 흔들림을 줄입니다.
+        </div>
+      </section>
+
+      <section class="card section">
+        <h2>미션</h2>
+        <div class="missionBox">
+          <div id="missionTitle" class="missionTitle">미션 1: 10초 버티기</div>
+          <div id="missionText">로봇이 넘어지지 않도록 10초 동안 균형을 유지하세요.</div>
+          <div class="progressOuter"><div id="progress" class="progressInner"></div></div>
+        </div>
+        <div class="pillRow">
+          <span class="pill">넘어짐 기준: ±35°</span>
+          <span class="pill">목표 각도: 0°</span>
+        </div>
+      </section>
+
+      <section class="card section">
+        <h2>개념 연결</h2>
+        <div class="concept">
+          <div><strong>오차</strong>: 목표 각도 0°와 현재 기울기의 차이입니다.</div>
+          <div><strong>P 제어</strong>: 지금 많이 기울어질수록 모터 힘을 크게 줍니다.</div>
+          <div><strong>I 제어</strong>: 계속 남는 작은 오차를 누적해서 보정합니다.</div>
+          <div><strong>D 제어</strong>: 빠르게 넘어지려 할 때 미리 브레이크를 걸어 흔들림을 줄입니다.</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="footerNote">
+    수업 활동용: 값 조절 → 외란 주기 → 결과 관찰 → 왜 흔들렸는지 설명하기
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const angleVal = document.getElementById("angleVal");
+  const speedVal = document.getElementById("speedVal");
+  const motorVal = document.getElementById("motorVal");
+  const timeVal = document.getElementById("timeVal");
+
+  const pGain = document.getElementById("pGain");
+  const iGain = document.getElementById("iGain");
+  const dGain = document.getElementById("dGain");
+  const pText = document.getElementById("pText");
+  const iText = document.getElementById("iText");
+  const dText = document.getElementById("dText");
+
+  const startBtn = document.getElementById("startBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const pushBtn = document.getElementById("pushBtn");
+  const autoBtn = document.getElementById("autoBtn");
+  const missionSelect = document.getElementById("missionSelect");
+  const missionTitle = document.getElementById("missionTitle");
+  const missionText = document.getElementById("missionText");
+  const progress = document.getElementById("progress");
+  const overlayMsg = document.getElementById("overlayMsg");
+
+  const missions = [
+    {
+      title:"미션 1: 10초 버티기",
+      text:"로봇이 넘어지지 않도록 10초 동안 균형을 유지하세요.",
+      target:10,
+      push:false,
+      pushEvery:0,
+      pushStrength:0
+    },
+    {
+      title:"미션 2: 약한 외란 버티기",
+      text:"가끔 들어오는 약한 충격을 버티며 15초 동안 균형을 유지하세요.",
+      target:15,
+      push:true,
+      pushEvery:4.2,
+      pushStrength:0.85
+    },
+    {
+      title:"미션 3: 강한 외란 버티기",
+      text:"강한 외란이 반복됩니다. P·I·D를 조절해 20초 동안 버티세요.",
+      target:20,
+      push:true,
+      pushEvery:3.0,
+      pushStrength:1.4
+    },
+    {
+      title:"자유 연습 모드",
+      text:"시간 제한 없이 P·I·D 값을 바꾸며 로봇의 움직임을 관찰하세요.",
+      target:Infinity,
+      push:false,
+      pushEvery:0,
+      pushStrength:0
+    }
+  ];
+
+  let running = false;
+  let last = performance.now();
+  let showTimer = 0;
+
+  const state = {
+    angle: 0.16,       // radians, positive = falling right
+    omega: 0,
+    wheelX: 0,
+    wheelV: 0,
+    integral: 0,
+    motor: 0,
+    alive: 0,
+    won: false,
+    fallen: false,
+    lastMissionPush: 0,
+  };
+
+  function setMissionUI(){
+    const m = missions[Number(missionSelect.value)];
+    missionTitle.textContent = m.title;
+    missionText.textContent = m.text;
+    progress.style.width = "0%";
+    reset();
+  }
+
+  function show(text, ms=1100){
+    overlayMsg.innerHTML = text;
+    overlayMsg.classList.add("show");
+    showTimer = ms/1000;
+  }
+
+  function reset(){
+    state.angle = (Math.random() * 0.18 - 0.09) || 0.1;
+    state.omega = 0;
+    state.wheelX = 0;
+    state.wheelV = 0;
+    state.integral = 0;
+    state.motor = 0;
+    state.alive = 0;
+    state.won = false;
+    state.fallen = false;
+    state.lastMissionPush = 0;
+    progress.style.width = "0%";
+    updateNumbers();
+    draw();
+  }
+
+  function applyPush(strength = 1.2){
+    if(state.fallen) return;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    state.omega += dir * strength;
+    state.angle += dir * 0.035;
+    show("외란 발생!<br>PID로 다시 세워 보세요", 700);
+  }
+
+  function autoPID(){
+    pGain.value = 42;
+    iGain.value = 2;
+    dGain.value = 12;
+    updateGainText();
+    show("추천 PID 적용", 700);
+  }
+
+  function updateGainText(){
+    pText.textContent = pGain.value;
+    iText.textContent = iGain.value;
+    dText.textContent = dGain.value;
+  }
+
+  function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+
+  function update(dt){
+    if(!running) return;
+
+    if(showTimer > 0){
+      showTimer -= dt;
+      if(showTimer <= 0) overlayMsg.classList.remove("show");
+    }
+
+    if(state.fallen || state.won) return;
+
+    const m = missions[Number(missionSelect.value)];
+    state.alive += dt;
+
+    if(m.push && state.alive - state.lastMissionPush > m.pushEvery){
+      state.lastMissionPush = state.alive;
+      applyPush(m.pushStrength);
+    }
+
+    // PID controller.
+    // target angle = 0 rad. error = angle.
+    // motor force pushes wheel toward falling direction to bring wheel under CoG.
+    const kp = Number(pGain.value);
+    const ki = Number(iGain.value);
+    const kd = Number(dGain.value);
+
+    const error = state.angle;
+    state.integral += error * dt;
+    state.integral = clamp(state.integral, -0.7, 0.7);
+    const derivative = state.omega;
+
+    let control = kp * error + ki * state.integral + kd * derivative;
+    control = clamp(control, -50, 50);
+
+    // Motor response smoothing.
+    state.motor += (control - state.motor) * clamp(8*dt,0,1);
+
+    // Simple inverted pendulum-like dynamics.
+    // Gravity makes angle grow in same direction.
+    const gravity = 11.2 * Math.sin(state.angle);
+    // Wheel acceleration creates corrective angular acceleration.
+    const correction = -0.28 * state.motor;
+    const damping = -0.26 * state.omega;
+
+    const alpha = gravity + correction + damping;
+    state.omega += alpha * dt;
+    state.angle += state.omega * dt;
+
+    // Wheel movement visual.
+    state.wheelV += state.motor * dt * 0.7;
+    state.wheelV *= Math.pow(0.88, dt*60);
+    state.wheelX += state.wheelV * dt;
+    state.wheelX = clamp(state.wheelX, -260, 260);
+
+    // Boundary creates extra disturbance.
+    if(Math.abs(state.wheelX) > 250){
+      state.omega += -Math.sign(state.wheelX) * 0.04;
+      state.wheelV *= -0.25;
+    }
+
+    if(Math.abs(state.angle) > 35 * Math.PI/180){
+      state.fallen = true;
+      running = false;
+      show("넘어졌습니다!<br>PID 값을 다시 조절해 보세요", 1800);
+    }
+
+    if(state.alive >= m.target && Number.isFinite(m.target)){
+      state.won = true;
+      running = false;
+      show("미션 성공! 🎉<br>PID 조절 성공", 1800);
+    }
+
+    updateNumbers();
+  }
+
+  function updateNumbers(){
+    const deg = state.angle * 180/Math.PI;
+    angleVal.textContent = deg.toFixed(1) + "°";
+    speedVal.textContent = state.omega.toFixed(2);
+    motorVal.textContent = state.motor.toFixed(0);
+    timeVal.textContent = state.alive.toFixed(1) + "s";
+
+    angleVal.className = "value " + (Math.abs(deg)<8 ? "goodText" : Math.abs(deg)<22 ? "warnText" : "badText");
+    speedVal.className = "value " + (Math.abs(state.omega)<0.7 ? "goodText" : Math.abs(state.omega)<1.8 ? "warnText" : "badText");
+    motorVal.className = "value " + (Math.abs(state.motor)<18 ? "goodText" : Math.abs(state.motor)<38 ? "warnText" : "badText");
+
+    const m = missions[Number(missionSelect.value)];
+    if(Number.isFinite(m.target)){
+      progress.style.width = clamp(state.alive / m.target * 100, 0, 100) + "%";
+    }else{
+      progress.style.width = "100%";
+    }
+  }
+
+  function drawRobot(cx, cy){
+    const angle = state.angle;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Ground shadow.
+    ctx.fillStyle = "rgba(15,23,42,.15)";
+    ctx.beginPath();
+    ctx.ellipse(0, 32, 115, 15, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Wheel and axle.
+    const wheelR = 42;
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath();
+    ctx.arc(-55, 0, wheelR, 0, Math.PI*2);
+    ctx.arc(55, 0, wheelR, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.arc(-55, 0, 25, 0, Math.PI*2);
+    ctx.arc(55, 0, 25, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 4;
+    for(const x of [-55,55]){
+      ctx.beginPath();
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4 + performance.now()/400;
+        ctx.moveTo(x,0);
+        ctx.lineTo(x+Math.cos(a)*22, Math.sin(a)*22);
+      }
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#334155";
+    roundRect(ctx, -72, -22, 144, 44, 18);
+    ctx.fill();
+
+    // Tilted body.
+    ctx.rotate(angle);
+    const bodyW = 92, bodyH = 235;
+    const bodyY = -bodyH - 15;
+
+    // line to center of gravity
+    ctx.strokeStyle = "rgba(220,38,38,.55)";
+    ctx.setLineDash([6,6]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(0, bodyY + 90);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // body
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#93a4bb";
+    ctx.lineWidth = 4;
+    roundRect(ctx, -bodyW/2, bodyY, bodyW, bodyH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    // face/sensor
+    ctx.fillStyle = "#0f172a";
+    roundRect(ctx, -32, bodyY+34, 64, 46, 16);
+    ctx.fill();
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(-14, bodyY+57, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, bodyY+57, 5, 0, Math.PI*2); ctx.fill();
+
+    // battery
+    ctx.fillStyle = "#22c55e";
+    roundRect(ctx, -26, bodyY+104, 52, 36, 8);
+    ctx.fill();
+    ctx.strokeStyle = "#15803d";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // CoG target
+    const cogY = bodyY + 158;
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(0, cogY, 18, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-18,cogY); ctx.lineTo(18,cogY); ctx.moveTo(0,cogY-18); ctx.lineTo(0,cogY+18); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(0, cogY, 5, 0, Math.PI*2); ctx.fill();
+
+    // label target angle
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function draw(){
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0,0,W,H);
+
+    // Background grid.
+    ctx.strokeStyle = "rgba(148,163,184,.18)";
+    ctx.lineWidth = 1;
+    for(let x=0;x<W;x+=45){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=0;y<H;y+=45){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    // Title on canvas
+    ctx.fillStyle = "#0f2a55";
+    ctx.font = "800 26px system-ui";
+    ctx.fillText("목표: 기울기 0° 유지", 28, 42);
+
+    // Formula hint
+    ctx.font = "700 16px system-ui";
+    ctx.fillStyle = "#475569";
+    ctx.fillText("모터 힘 = P×현재 오차 + I×누적 오차 + D×변화 속도", 28, 70);
+
+    // Safe zone.
+    const groundY = 506;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(60, groundY+42, W-120, 10);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(60, groundY+49, W-120, 4);
+
+    // Boundaries
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8,8]);
+    ctx.beginPath(); ctx.moveTo(130, groundY-80); ctx.lineTo(130, groundY+60); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W-130, groundY-80); ctx.lineTo(W-130, groundY+60); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const cx = W/2 + state.wheelX;
+    drawRobot(cx, groundY);
+
+    // Angle arc
+    ctx.save();
+    ctx.translate(cx, groundY);
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const s = -Math.PI/2;
+    const e = -Math.PI/2 + state.angle;
+    ctx.arc(0, -120, 55, s, e, state.angle < 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // status
+    ctx.fillStyle = state.fallen ? "#dc2626" : state.won ? "#16a34a" : running ? "#2563eb" : "#64748b";
+    ctx.font = "900 22px system-ui";
+    const status = state.fallen ? "상태: 넘어짐" : state.won ? "상태: 성공" : running ? "상태: 실행 중" : "상태: 일시정지";
+    ctx.fillText(status, 28, H-28);
+
+    // Motor bar
+    const bx = W-250, by = 30, bw = 200, bh = 20;
+    ctx.fillStyle = "#e2e8f0"; roundRect(ctx,bx,by,bw,bh,10); ctx.fill();
+    const mid = bx + bw/2;
+    const len = clamp(state.motor / 50, -1, 1) * (bw/2);
+    ctx.fillStyle = len >= 0 ? "#2563eb" : "#f59e0b";
+    roundRect(ctx, len>=0 ? mid : mid+len, by, Math.abs(len), bh, 10);
+    ctx.fill();
+    ctx.fillStyle = "#475569";
+    ctx.font = "700 13px system-ui";
+    ctx.fillText("모터 출력", bx, by+42);
+  }
+
+  function loop(t){
+    const dt = Math.min(0.033, (t-last)/1000);
+    last = t;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener("click", () => {
+    if(state.fallen || state.won) reset();
+    running = !running;
+    if(running) show("시작!", 500);
+  });
+  resetBtn.addEventListener("click", () => { running=false; reset(); show("초기화", 650); });
+  pushBtn.addEventListener("click", () => applyPush(1.35));
+  autoBtn.addEventListener("click", autoPID);
+  missionSelect.addEventListener("change", setMissionUI);
+  [pGain,iGain,dGain].forEach(el => el.addEventListener("input", updateGainText));
+
+  // Keyboard controls
+  window.addEventListener("keydown", (e) => {
+    if(e.key === " "){ e.preventDefault(); startBtn.click(); }
+    if(e.key.toLowerCase() === "r") resetBtn.click();
+    if(e.key.toLowerCase() === "f") pushBtn.click();
+  });
+
+  updateGainText();
+  setMissionUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
